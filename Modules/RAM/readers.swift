@@ -239,14 +239,17 @@ public class ProcessReader: Reader<[TopProcess]> {
         }
         
         let pid = Int(pidString.filter("01234567890.".contains)) ?? 0
-        var usage = Double(usageString.filter("01234567890.".contains)) ?? 0
-        if usageString.last == "G" {
-            usage *= 1024 // apply gigabyte multiplier
-        } else if usageString.last == "K" {
-            usage /= 1024 // apply kilobyte divider
-        } else if usageString.last == "M" && usageString.count == 5 {
-            usage /= 1024
-            usage *= 1000
+        // top reports MEM in binary units and may append a +/- change marker (e.g. "1442M+", "4G-")
+        let usageValue = usageString.trimmingCharacters(in: CharacterSet(charactersIn: "+-"))
+        var usage = Double(usageValue.filter("01234567890.".contains)) ?? 0
+        if usageValue.last == "T" {
+            usage *= 1024 * 1024 * 1024 * 1024
+        } else if usageValue.last == "G" {
+            usage *= 1024 * 1024 * 1024
+        } else if usageValue.last == "M" {
+            usage *= 1024 * 1024
+        } else if usageValue.last == "K" {
+            usage *= 1024
         }
         
         var name: String = command
@@ -258,6 +261,6 @@ public class ProcessReader: Reader<[TopProcess]> {
             name = "Docker"
         }
         
-        return TopProcess(pid: pid, name: name, usage: usage * Double(1000 * 1000))
+        return TopProcess(pid: pid, name: name, usage: usage)
     }
 }
