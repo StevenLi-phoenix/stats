@@ -1,0 +1,8 @@
+name: ram-tests (fork-only verification, not part of the fix)
+on: push
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -scheme Stats -destination 'platform=macOS' -configuration Debug test -only-testing:Tests/RAM CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee test.log | grep -E "Test Case|Executed|error:|\*\* TEST" ; exit ${PIPESTATUS[0]}
